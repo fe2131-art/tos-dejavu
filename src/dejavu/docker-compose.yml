@@ -1,0 +1,122 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # Dejavu 3.10.0 is a web UI
+    # for Elasticsearch and
+    # OpenSearch for a trusted
+    # LAN: browse, filter, edit,
+    # import and export your
+    # data, and build faceted
+    # search UIs to test
+    # relevancy. Open
+    # http://<NAS>:19193 after
+    # install, then enter the URL
+    # of your cluster (for
+    # example http://<host>:9200).
+    # Packaged unmodified from
+    # the upstream image
+    # appbaseio/dejavu:3.10.0
+    # (version-pinned for amd64
+    # and arm64, verified from
+    # the Docker Hub API), not
+    # latest. Licence: MIT
+    # (upstream LICENSE bundled
+    # verbatim as
+    # upstream-LICENSE.txt).
+    # Dejavu is a project of
+    # Appbase Inc. and the name
+    # is not used to endorse
+    # this package.
+    image: appbaseio/dejavu:3.10.0
+    container_name: __APP_ID__
+    restart: unless-stopped
+    # No volumes are mounted on
+    # purpose. The server only
+    # serves the web app files
+    # and writes nothing to disk:
+    # there is no database, no
+    # settings file and no saved
+    # state on the NAS. Connected
+    # indices are remembered in
+    # the browser only, so a
+    # restart loses nothing and
+    # there is nothing to back
+    # up. The data folder is not
+    # used.
+    # Web UI only: <NAS>:19193
+    # (1358 inside the container,
+    # the only published port).
+    # Dejavu is a client: it does
+    # not include a search
+    # cluster. A separate
+    # Elasticsearch or OpenSearch
+    # cluster is required, and
+    # that cluster must allow
+    # browser access (CORS
+    # enabled, http.cors.
+    # allow-origin set for this
+    # NAS, see the upstream
+    # README). WARNING: this
+    # package has NO login by
+    # design: anyone who can
+    # reach port 19193 can use
+    # Dejavu and connect to any
+    # cluster URL they enter,
+    # including sending cluster
+    # credentials as custom
+    # headers. Keep port 19193
+    # on a trusted LAN only,
+    # never expose it directly
+    # to the internet or through
+    # port forwarding, and reach
+    # it from outside only
+    # through a VPN.
+    ports:
+      - "19193:1358"
+    # TZ is accepted by the
+    # image's Node runtime for
+    # log timestamps. No secret
+    # is written in this file.
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+    # user: "1000:1000" runs the
+    # server as an unprivileged
+    # user from the first process.
+    # The upstream image already
+    # runs as its own
+    # unprivileged user
+    # (Dockerfile: adduser -u
+    # 201 -S dejavu, USER
+    # dejavu), and the server
+    # only reads its own files
+    # and listens on port 1358,
+    # so no root phase is needed
+    # at any point. No root
+    # exemption is needed.
+    # Note: the VM test stack
+    # cannot run uid 1000, so
+    # the live boot check ran
+    # the image as its own user
+    # (uid 201) with no user
+    # override; see research/
+    # terramaster-apps-579.md.
+    user: "1000:1000"
+    # Healthcheck: the web UI
+    # must answer 200, probed
+    # with the image's own wget
+    # (busybox, in the Alpine
+    # base). The server starts
+    # in a few seconds, so
+    # start_period is short.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:1358/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+x-app-meta:
+  web:
+    port: 19193
+    protocol: http
